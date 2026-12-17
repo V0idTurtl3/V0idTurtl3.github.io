@@ -14,72 +14,89 @@
     width: 100vw;
     overflow: hidden;
     user-select: none;
-    transition: background-color 0.08s linear, color 0.08s linear;
+    transition: background-color 0.08s linear;
   }
   body.dark {
-    background: #020203;
-    color: #f1f5f9;
+    background: #010302;
+  }
+  canvas#matrix {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  body.dark canvas#matrix {
+    opacity: 1;
   }
   #stream {
     position: fixed;
     inset: 0;
-    padding: 14px;
+    padding: 12px;
     font-size: 11px;
-    line-height: 1.45;
+    line-height: 1.38;
     overflow: hidden;
-    z-index: 1;
+    z-index: 2;
     word-break: break-all;
+    text-shadow: 0 0 6px rgba(0, 255, 65, 0.45);
+  }
+  .g-bright { color: #b8ffcb; font-weight: 700; }
+  .g-mid    { color: #00ff41; }
+  .g-dim    { color: #009926; }
+  .inv {
+    background: #00ff41;
+    color: #010302;
+    font-weight: 800;
+    padding: 1px 6px;
+    display: inline-block;
+    margin: 2px 0;
+    text-shadow: none;
+  }
+  body:not(.dark) #stream {
+    color: #000000;
+    text-shadow: none;
+  }
+  body:not(.dark) .g-bright,
+  body:not(.dark) .g-mid,
+  body:not(.dark) .g-dim {
+    color: #000000;
   }
   .scanline {
     position: fixed;
     inset: 0;
-    background: linear-gradient(to bottom, transparent 50%, rgba(0, 0, 0, 0.35) 51%);
-    background-size: 100% 4px;
-    z-index: 2;
+    background: linear-gradient(to bottom, transparent 50%, rgba(0, 0, 0, 0.38) 51%);
+    background-size: 100% 3px;
+    z-index: 3;
     pointer-events: none;
   }
-  .inv {
-    background: #ffffff;
-    color: #000000;
-    font-weight: 700;
-    padding: 1px 5px;
-    display: inline-block;
-    margin: 2px 0;
-  }
-  body:not(.dark) .inv {
-    background: #000000;
-    color: #ffffff;
-  }
-
-  /* Device Specs Panel */
   #spec-box {
     position: fixed;
     inset: 0;
-    z-index: 3;
+    z-index: 4;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 20px;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.2s ease;
+    transition: opacity 0.25s ease;
   }
   body.show-specs #spec-box {
     opacity: 1;
   }
   .panel {
     width: 100%;
-    max-width: 360px;
-    background: rgba(3, 4, 6, 0.95);
-    border: 1px solid rgba(255, 255, 255, 0.45);
+    max-width: 370px;
+    background: rgba(1, 5, 2, 0.94);
+    border: 1px solid #00ff41;
     padding: 20px;
-    box-shadow: 0 0 60px rgba(0, 0, 0, 1);
+    box-shadow: 0 0 40px rgba(0, 255, 65, 0.22), inset 0 0 20px rgba(0, 255, 65, 0.08);
   }
   .p-head {
     font-size: 10px;
     letter-spacing: 2px;
-    color: #ffffff;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    color: #00ff41;
+    border-bottom: 1px solid rgba(0, 255, 65, 0.3);
     padding-bottom: 8px;
     margin-bottom: 12px;
     display: flex;
@@ -90,21 +107,20 @@
     justify-content: space-between;
     font-size: 11px;
     padding: 6px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid rgba(0, 255, 65, 0.12);
+    gap: 10px;
   }
-  .p-row span:first-child { color: #94a3b8; }
-  .p-row span:last-child { color: #ffffff; font-weight: 700; }
+  .p-row span:first-child { color: #00a82d; white-space: nowrap; }
+  .p-row span:last-child { color: #ccffd8; font-weight: 700; text-align: right; }
   .p-foot {
     margin-top: 14px;
     font-size: 10px;
     letter-spacing: 1.5px;
-    color: #ffffff;
+    color: #00ff41;
     text-align: center;
     animation: blink 0.6s infinite;
   }
-  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.1; } }
-
-  /* TV Static Noise & 404 Connection Lost Screen */
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }
   #static-screen {
     position: fixed;
     inset: 0;
@@ -167,6 +183,7 @@
 </head>
 <body>
 
+<canvas id="matrix"></canvas>
 <div id="stream"></div>
 <div class="scanline"></div>
 
@@ -176,13 +193,12 @@
       <span>TARGET_DEVICE // TELEMETRY</span>
       <span>[LOCKED]</span>
     </div>
+    <div class="p-row"><span>DEVICE_OS</span><span id="s-os">--</span></div>
     <div class="p-row"><span>DISPLAY_RES</span><span id="s-res">--</span></div>
-    <div class="p-row"><span>PIXEL_DENSITY</span><span id="s-dpr">--</span></div>
-    <div class="p-row"><span>CPU_CORES</span><span id="s-cpu">--</span></div>
-    <div class="p-row"><span>OS_PLATFORM</span><span id="s-plat">--</span></div>
-    <div class="p-row"><span>TIMEZONE</span><span id="s-tz">--</span></div>
-    <div class="p-row"><span>SYSTEM_TIME</span><span id="s-time">--</span></div>
-    <div class="p-foot">EXTRACTING SESSION STATE...</div>
+    <div class="p-row"><span>CPU_THREADS</span><span id="s-cpu">--</span></div>
+    <div class="p-row"><span>REGION_ZONE</span><span id="s-region">--</span></div>
+    <div class="p-row"><span>LIVE_CLOCK</span><span id="s-time">--</span></div>
+    <div class="p-foot">DUMPING SESSION STATE...</div>
   </div>
 </div>
 
@@ -205,103 +221,174 @@ function hex(n) {
   return Math.floor(Math.random() * Math.pow(16, n)).toString(16).toUpperCase().padStart(n, '0');
 }
 
-// Read live client browser specs
-const res = `${window.innerWidth} x ${window.innerHeight}`;
-const dpr = `${window.devicePixelRatio || 1}x`;
-const cpu = `${navigator.hardwareConcurrency || 'N/A'} THREADS`;
-const plat = (navigator.platform || 'MOBILE').toUpperCase();
-const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC').toUpperCase();
-const nowTime = new Date().toTimeString().split(' ')[0];
+function detectDevice() {
+  const ua = navigator.userAgent || '';
+  if (/iPhone/i.test(ua)) return 'IOS // IPHONE';
+  if (/iPad/i.test(ua)) return 'IPADOS // IPAD';
+  if (/Android/i.test(ua)) {
+    const m = ua.match(/Android\s([0-9.]+)/);
+    return `ANDROID ${m ? m[1] : ''} // ARM64`.trim();
+  }
+  if (/Mac OS X/i.test(ua)) {
+    try {
+      const gl = document.createElement('canvas').getContext('webgl');
+      const dbg = gl && gl.getExtension('WEBGL_debug_renderer_info');
+      const rend = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '';
+      if (/Apple/i.test(rend)) return 'MACOS // APPLE SILICON';
+    } catch (e) {}
+    return 'MACOS // X86_64';
+  }
+  if (/Windows/i.test(ua)) return 'WINDOWS // NT_64';
+  if (/Linux/i.test(ua)) return 'LINUX // X86_64';
+  return (navigator.platform || 'UNKNOWN').toUpperCase();
+}
 
-document.getElementById('s-res').textContent = res;
-document.getElementById('s-dpr').textContent = dpr;
-document.getElementById('s-cpu').textContent = cpu;
-document.getElementById('s-plat').textContent = plat;
-document.getElementById('s-tz').textContent = tz;
-document.getElementById('s-time').textContent = nowTime;
+function detectRegion() {
+  const locale = (navigator.language || 'en-IN').toUpperCase();
+  const country = locale.includes('-') ? locale.split('-')[1] : 'IN';
+  const offsetMin = -new Date().getTimezoneOffset();
+  const sign = offsetMin >= 0 ? '+' : '-';
+  const absH = Math.floor(Math.abs(offsetMin) / 60);
+  const absM = String(Math.abs(offsetMin) % 60).padStart(2, '0');
+  const tzShort = offsetMin === 330 ? 'IST' : `UTC${sign}${absH}:${absM}`;
+  return `${country} // ${tzShort} (UTC${sign}${absH}:${absM})`;
+}
+
+function getLiveTime() {
+  return new Date().toLocaleTimeString('en-GB', { hour12: false });
+}
+
+const osStr = detectDevice();
+const resStr = `${window.innerWidth}x${window.innerHeight} @${window.devicePixelRatio || 1}x`;
+const cpuStr = `${navigator.hardwareConcurrency || 4} CORES`;
+const regStr = detectRegion();
+
+document.getElementById('s-os').textContent = osStr;
+document.getElementById('s-res').textContent = resStr;
+document.getElementById('s-cpu').textContent = cpuStr;
+document.getElementById('s-region').textContent = regStr;
+document.getElementById('s-time').textContent = getLiveTime();
+
+setInterval(() => {
+  document.getElementById('s-time').textContent = getLiveTime();
+}, 1000);
+
+const mCanvas = document.getElementById('matrix');
+const mCtx = mCanvas.getContext('2d');
+let mw, mh, cols, drops;
+const chars = '0123456789ABCDEF$#@%&*<>[]{}|/\\+=-_:;';
+
+function initMatrix() {
+  mw = mCanvas.width = window.innerWidth;
+  mh = mCanvas.height = window.innerHeight;
+  cols = Math.floor(mw / 14);
+  drops = Array(cols).fill(1).map(() => Math.floor(Math.random() * -30));
+}
+window.addEventListener('resize', initMatrix);
+initMatrix();
+
+function drawMatrix() {
+  mCtx.fillStyle = 'rgba(1, 3, 2, 0.14)';
+  mCtx.fillRect(0, 0, mw, mh);
+  mCtx.font = '13px monospace';
+
+  for (let i = 0; i < drops.length; i++) {
+    const ch = chars[Math.floor(Math.random() * chars.length)];
+    const r = Math.random();
+    if (r > 0.92) mCtx.fillStyle = '#c8ffd4';
+    else if (r > 0.45) mCtx.fillStyle = '#00ff41';
+    else mCtx.fillStyle = '#007a1f';
+
+    mCtx.fillText(ch, i * 14, drops[i] * 14);
+    if (drops[i] * 14 > mh && Math.random() > 0.96) drops[i] = 0;
+    drops[i]++;
+  }
+  requestAnimationFrame(drawMatrix);
+}
+drawMatrix();
 
 const ops = [
-  "MOV RAX, QWORD PTR [RDI+0x18]",
-  "SYSCALL [0x3B] -> EXEC_CONTEXT",
-  "ALLOC_PAGE 0x7FFF0000 [RWX]",
-  "READ_BUS_DESCRIPTOR -> 0x0000DEAD",
-  "INTERRUPT_VECTOR 0x00 -> CAPTURED",
+  "MOV RAX, QWORD PTR [RDI+0x18] ;; PTR_DEREF",
+  "SYSCALL [0x3B] -> EXEC_CONTEXT_SWITCH",
+  "ALLOC_PAGE 0x7FFF0000 [PROT_READ|PROT_EXEC]",
+  "READ_BUS_DESCRIPTOR -> 0x0000DEAD [VERIFIED]",
+  "INTERRUPT_VECTOR 0x00 -> CAPTURED_BY_HOST",
   "PUSH RBP; MOV RBP, RSP; SUB RSP, 0x40",
-  "DMA_FRAMEBUFFER_SYNC [LOCKED]",
-  "KERNEL_HOOK_ATTACHED // TTY0"
+  "DMA_FRAMEBUFFER_SYNC [LOCKED_0xFF]",
+  "DECRYPT_BLOCK_AES256 -> OK [16 BYTES]",
+  "SOCKET_STREAM_OPEN -> PORT_443 [ESTABLISHED]",
+  "KERNEL_HOOK_ATTACHED // RING_-3_ACTIVE"
 ];
 
 function addLine(html) {
   const div = document.createElement('div');
   div.innerHTML = html;
   stream.appendChild(div);
-  if (stream.children.length > 42) stream.removeChild(stream.firstChild);
+  if (stream.children.length > 48) stream.removeChild(stream.firstChild);
 }
 
-// Phase 1: Black & white screen flips + high-speed code flood
 timer = setInterval(() => {
   const op = ops[Math.floor(Math.random() * ops.length)];
-  addLine(`[${hex(4)}:${hex(4)}] 0x${hex(8)}: ${op}`);
-}, 26);
+  addLine(
+    `<span class="g-dim">[${hex(4)}:${hex(4)}]</span> ` +
+    `<span class="g-mid">0x${hex(8)}:</span> ` +
+    `<span class="g-bright">${op}</span> ` +
+    `<span class="g-dim">:: ${hex(8)}</span>`
+  );
+}, 22);
 
-setTimeout(() => document.body.classList.add('dark'), 220);
-setTimeout(() => document.body.classList.remove('dark'), 500);
-setTimeout(() => document.body.classList.add('dark'), 780);
-setTimeout(() => document.body.classList.remove('dark'), 1050);
-setTimeout(() => document.body.classList.add('dark'), 1300);
+setTimeout(() => document.body.classList.add('dark'), 200);
+setTimeout(() => document.body.classList.remove('dark'), 480);
+setTimeout(() => document.body.classList.add('dark'), 750);
+setTimeout(() => document.body.classList.remove('dark'), 1020);
+setTimeout(() => document.body.classList.add('dark'), 1280);
 
-// Phase 2: Stream their device specs in code, then lock the telemetry card on screen
 setTimeout(() => {
   clearInterval(timer);
   const dump = [
     `<span class="inv">>> HOST HANDSHAKE INTERCEPTED</span>`,
-    `[OK] DISPLAY_MATRIX : ${res} (${dpr})`,
-    `[OK] LOGIC_THREADS  : ${cpu}`,
-    `[OK] ARCH_PLATFORM  : ${plat}`,
-    `[OK] REGION_SYNC    : ${tz}`,
-    `[OK] LOCAL_CLOCK    : ${nowTime}`,
-    `<span class="inv">>> LOCKING DEVICE TELEMETRY...</span>`
-  ];
-  let i = 0;
-  timer = setInterval(() => {
-    if (i < dump.length) {
-      addLine(dump[i++]);
-    } else {
-      clearInterval(timer);
-    }
-  }, 150);
-}, 1550);
-
-// Phase 3: Show the specs panel for 3.5 seconds so they read it
-setTimeout(() => {
-  document.body.classList.add('show-specs');
-}, 2800);
-
-// Phase 4: Cut to cinema TV static pixels + ERROR 404 CONNECTION INTERRUPTED
-setTimeout(() => {
-  document.body.classList.add('static-cut');
-  startTVStatic();
-}, 6300);
-
-function startTVStatic() {
-  const canvas = document.getElementById('noise');
-  const ctx = canvas.getContext('2d');
-  // Low internal resolution creates crisp, chunky retro TV static pixels
-  const w = canvas.width = 180;
-  const h = canvas.height = 320;
-  const imgData = ctx.createImageData(w, h);
-  const buffer = new Uint32Array(imgData.data.buffer);
-
-  function renderNoise() {
-    for (let i = 0; i < buffer.length; i++) {
-      // Pure black (0xFF000000) or stark white (0xFFFFFFFF) pixels
-      buffer[i] = Math.random() > 0.5 ? 0xFFFFFFFF : 0xFF000000;
-    }
-    ctx.putImageData(imgData, 0, 0);
-    requestAnimationFrame(renderNoise);
-  }
-  renderNoise();
+    `<span class="g-mid">[OK] DEVICE_OS     :</span> <span class="g-bright">${osStr}</span>`,
+<span class="g-mid">[OK] DISPLAY_RES   :</span> <span class="g-bright">${resStr}</span>,
+<span class="g-mid">[OK] LOGIC_THREADS :</span> <span class="g-bright">${cpuStr}</span>,
+<span class="g-mid">[OK] REGION_SYNC   :</span> <span class="g-bright">${regStr}</span>,
+<span class="g-mid">[OK] LIVE_CLOCK    :</span> <span class="g-bright">${getLiveTime()}</span>,
+<span class="inv">>> LOCKING DEVICE TELEMETRY...</span>
+];
+let i = 0;
+timer = setInterval(() => {
+if (i < dump.length) {
+addLine(dump[i++]);
+} else {
+clearInterval(timer);
 }
-</script>
-</body>
-</html>
+}, 160);
+}, 4500);
+setTimeout(() => {
+document.body.classList.add('show-specs');
+}, 5800);
+setTimeout(() => {
+document.body.classList.add('static-cut');
+startTVStatic();
+}, 9800);
+function startTVStatic() {
+const canvas = document.getElementById('noise');
+const ctx = canvas.getContext('2d');
+const w = canvas.width = 180;
+const h = canvas.height = 320;
+const imgData = ctx.createImageData(w, h);
+const buffer = new Uint32Array(imgData.data.buffer);
+function renderNoise() {
+for (let i = 0; i < buffer.length; i++) {
+buffer[i] = Math.random() > 0.5 ? 0xFFFFFFFF : 0xFF000000;
+}
+ctx.putImageData(imgData, 0, 0);
+requestAnimationFrame(renderNoise);
+}
+renderNoise();
+}
+
+
+
+<FollowUp>
+Once you replace `index.html` with this and hit **Commit changes**, let me know how it looks after GitHub Pages finishes updating!
+</FollowUp>
