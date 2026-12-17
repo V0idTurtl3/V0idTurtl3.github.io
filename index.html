@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>0x00</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: #ffffff;
+    color: #000000;
+    font-family: 'SF Mono', 'Fira Code', 'Courier New', monospace;
+    height: 100dvh;
+    width: 100vw;
+    overflow: hidden;
+    user-select: none;
+    transition: background-color 0.08s linear, color 0.08s linear;
+  }
+  body.dark {
+    background: #020203;
+    color: #f1f5f9;
+  }
+  #stream {
+    position: fixed;
+    inset: 0;
+    padding: 14px;
+    font-size: 11px;
+    line-height: 1.45;
+    overflow: hidden;
+    z-index: 1;
+    word-break: break-all;
+  }
+  .scanline {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(to bottom, transparent 50%, rgba(0, 0, 0, 0.35) 51%);
+    background-size: 100% 4px;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .inv {
+    background: #ffffff;
+    color: #000000;
+    font-weight: 700;
+    padding: 1px 5px;
+    display: inline-block;
+    margin: 2px 0;
+  }
+  body:not(.dark) .inv {
+    background: #000000;
+    color: #ffffff;
+  }
+
+  /* Device Specs Panel */
+  #spec-box {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  body.show-specs #spec-box {
+    opacity: 1;
+  }
+  .panel {
+    width: 100%;
+    max-width: 360px;
+    background: rgba(3, 4, 6, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    padding: 20px;
+    box-shadow: 0 0 60px rgba(0, 0, 0, 1);
+  }
+  .p-head {
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: #ffffff;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .p-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .p-row span:first-child { color: #94a3b8; }
+  .p-row span:last-child { color: #ffffff; font-weight: 700; }
+  .p-foot {
+    margin-top: 14px;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: #ffffff;
+    text-align: center;
+    animation: blink 0.6s infinite;
+  }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.1; } }
+
+  /* TV Static Noise & 404 Connection Lost Screen */
+  #static-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: none;
+    background: #000000;
+  }
+  body.static-cut #static-screen {
+    display: block;
+  }
+  canvas#noise {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    z-index: 11;
+  }
+  .err-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 12;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(0, 0, 0, 0.45);
+  }
+  .err-box {
+    background: #000000;
+    border: 2px solid #ffffff;
+    padding: 22px 20px;
+    width: 100%;
+    max-width: 340px;
+    text-align: center;
+    box-shadow: 0 0 0 4px #000000, 0 0 30px rgba(0, 0, 0, 0.95);
+  }
+  .err-code {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: 4px;
+    color: #ffffff;
+    margin-bottom: 6px;
+  }
+  .err-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    background: #ffffff;
+    color: #000000;
+    padding: 4px 8px;
+    display: inline-block;
+    margin-bottom: 12px;
+  }
+  .err-msg {
+    font-size: 11px;
+    color: #cbd5e1;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+
+<div id="stream"></div>
+<div class="scanline"></div>
+
+<div id="spec-box">
+  <div class="panel">
+    <div class="p-head">
+      <span>TARGET_DEVICE // TELEMETRY</span>
+      <span>[LOCKED]</span>
+    </div>
+    <div class="p-row"><span>DISPLAY_RES</span><span id="s-res">--</span></div>
+    <div class="p-row"><span>PIXEL_DENSITY</span><span id="s-dpr">--</span></div>
+    <div class="p-row"><span>CPU_CORES</span><span id="s-cpu">--</span></div>
+    <div class="p-row"><span>OS_PLATFORM</span><span id="s-plat">--</span></div>
+    <div class="p-row"><span>TIMEZONE</span><span id="s-tz">--</span></div>
+    <div class="p-row"><span>SYSTEM_TIME</span><span id="s-time">--</span></div>
+    <div class="p-foot">EXTRACTING SESSION STATE...</div>
+  </div>
+</div>
+
+<div id="static-screen">
+  <canvas id="noise"></canvas>
+  <div class="err-overlay">
+    <div class="err-box">
+      <div class="err-code">ERROR 404</div>
+      <div class="err-title">CONNECTION INTERRUPTED</div>
+      <div class="err-msg">FATAL_SIGNAL_LOSS // 0x0000DEAD<br>REMOTE HOST SEVERED THE STREAM.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const stream = document.getElementById('stream');
+let timer;
+
+function hex(n) {
+  return Math.floor(Math.random() * Math.pow(16, n)).toString(16).toUpperCase().padStart(n, '0');
+}
+
+// Read live client browser specs
+const res = `${window.innerWidth} x ${window.innerHeight}`;
+const dpr = `${window.devicePixelRatio || 1}x`;
+const cpu = `${navigator.hardwareConcurrency || 'N/A'} THREADS`;
+const plat = (navigator.platform || 'MOBILE').toUpperCase();
+const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC').toUpperCase();
+const nowTime = new Date().toTimeString().split(' ')[0];
+
+document.getElementById('s-res').textContent = res;
+document.getElementById('s-dpr').textContent = dpr;
+document.getElementById('s-cpu').textContent = cpu;
+document.getElementById('s-plat').textContent = plat;
+document.getElementById('s-tz').textContent = tz;
+document.getElementById('s-time').textContent = nowTime;
+
+const ops = [
+  "MOV RAX, QWORD PTR [RDI+0x18]",
+  "SYSCALL [0x3B] -> EXEC_CONTEXT",
+  "ALLOC_PAGE 0x7FFF0000 [RWX]",
+  "READ_BUS_DESCRIPTOR -> 0x0000DEAD",
+  "INTERRUPT_VECTOR 0x00 -> CAPTURED",
+  "PUSH RBP; MOV RBP, RSP; SUB RSP, 0x40",
+  "DMA_FRAMEBUFFER_SYNC [LOCKED]",
+  "KERNEL_HOOK_ATTACHED // TTY0"
+];
+
+function addLine(html) {
+  const div = document.createElement('div');
+  div.innerHTML = html;
+  stream.appendChild(div);
+  if (stream.children.length > 42) stream.removeChild(stream.firstChild);
+}
+
+// Phase 1: Black & white screen flips + high-speed code flood
+timer = setInterval(() => {
+  const op = ops[Math.floor(Math.random() * ops.length)];
+  addLine(`[${hex(4)}:${hex(4)}] 0x${hex(8)}: ${op}`);
+}, 26);
+
+setTimeout(() => document.body.classList.add('dark'), 220);
+setTimeout(() => document.body.classList.remove('dark'), 500);
+setTimeout(() => document.body.classList.add('dark'), 780);
+setTimeout(() => document.body.classList.remove('dark'), 1050);
+setTimeout(() => document.body.classList.add('dark'), 1300);
+
+// Phase 2: Stream their device specs in code, then lock the telemetry card on screen
+setTimeout(() => {
+  clearInterval(timer);
+  const dump = [
+    `<span class="inv">>> HOST HANDSHAKE INTERCEPTED</span>`,
+    `[OK] DISPLAY_MATRIX : ${res} (${dpr})`,
+    `[OK] LOGIC_THREADS  : ${cpu}`,
+    `[OK] ARCH_PLATFORM  : ${plat}`,
+    `[OK] REGION_SYNC    : ${tz}`,
+    `[OK] LOCAL_CLOCK    : ${nowTime}`,
+    `<span class="inv">>> LOCKING DEVICE TELEMETRY...</span>`
+  ];
+  let i = 0;
+  timer = setInterval(() => {
+    if (i < dump.length) {
+      addLine(dump[i++]);
+    } else {
+      clearInterval(timer);
+    }
+  }, 150);
+}, 1550);
+
+// Phase 3: Show the specs panel for 3.5 seconds so they read it
+setTimeout(() => {
+  document.body.classList.add('show-specs');
+}, 2800);
+
+// Phase 4: Cut to cinema TV static pixels + ERROR 404 CONNECTION INTERRUPTED
+setTimeout(() => {
+  document.body.classList.add('static-cut');
+  startTVStatic();
+}, 6300);
+
+function startTVStatic() {
+  const canvas = document.getElementById('noise');
+  const ctx = canvas.getContext('2d');
+  // Low internal resolution creates crisp, chunky retro TV static pixels
+  const w = canvas.width = 180;
+  const h = canvas.height = 320;
+  const imgData = ctx.createImageData(w, h);
+  const buffer = new Uint32Array(imgData.data.buffer);
+
+  function renderNoise() {
+    for (let i = 0; i < buffer.length; i++) {
+      // Pure black (0xFF000000) or stark white (0xFFFFFFFF) pixels
+      buffer[i] = Math.random() > 0.5 ? 0xFFFFFFFF : 0xFF000000;
+    }
+    ctx.putImageData(imgData, 0, 0);
+    requestAnimationFrame(renderNoise);
+  }
+  renderNoise();
+}
+</script>
+</body>
+</html>
